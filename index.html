@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CineLog">
+<meta name="theme-color" content="#0d0d0f">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<title>CineLog</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#0d0d0f;
+    --bg2:#17171a;
+    --bg3:#222226;
+    --border:#2e2e33;
+    --text:#f0f0f2;
+    --muted:#888890;
+    --accent:#e8b84b;
+    --accent2:#c49a35;
+    --red:#e24b4a;
+    --green:#3bba7a;
+    --blue:#4a9ded;
+    --radius:14px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;overflow:hidden}
+  #app{display:flex;flex-direction:column;height:100%;height:100dvh}
+
+  /* Header */
+  .header{background:var(--bg);border-bottom:1px solid var(--border);padding:12px 16px 8px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;padding-top:max(12px, env(safe-area-inset-top))}
+  .header-title{font-size:22px;font-weight:700;letter-spacing:-0.5px;color:var(--accent)}
+  .header-sub{font-size:12px;color:var(--muted);margin-top:1px}
+  .header-add{width:36px;height:36px;border-radius:50%;background:var(--accent);border:none;color:#000;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:300;flex-shrink:0}
+
+  /* Tabs */
+  .tabs{display:flex;gap:6px;padding:10px 16px;overflow-x:auto;scrollbar-width:none;flex-shrink:0;background:var(--bg)}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{padding:6px 14px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:13px;cursor:pointer;white-space:nowrap;transition:all .2s;font-family:inherit}
+  .tab.active{background:var(--accent);color:#000;border-color:var(--accent);font-weight:600}
+
+  /* Filter bar */
+  .filters{display:flex;gap:6px;padding:0 16px 10px;overflow-x:auto;scrollbar-width:none;flex-shrink:0}
+  .filters::-webkit-scrollbar{display:none}
+  .filter-chip{padding:4px 12px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12px;cursor:pointer;white-space:nowrap;font-family:inherit}
+  .filter-chip.active{border-color:var(--text);color:var(--text);background:var(--bg3)}
+
+  /* Search */
+  .search-wrap{padding:0 16px 10px;flex-shrink:0}
+  .search-input{width:100%;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:9px 14px;color:var(--text);font-size:14px;font-family:inherit;outline:none}
+  .search-input::placeholder{color:var(--muted)}
+  .search-input:focus{border-color:var(--accent)}
+
+  /* List */
+  .list{flex:1;overflow-y:auto;padding:0 16px;padding-bottom:calc(16px + var(--safe-bottom))}
+  .list::-webkit-scrollbar{display:none}
+
+  /* Card */
+  .card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px;cursor:pointer;transition:border-color .2s;position:relative}
+  .card:active{background:var(--bg3)}
+  .card-header{display:flex;gap:12px;align-items:flex-start}
+  .card-thumb{width:48px;height:68px;border-radius:8px;background:var(--bg3);display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;font-size:24px}
+  .card-thumb img{width:100%;height:100%;object-fit:cover}
+  .card-info{flex:1;min-width:0}
+  .card-title{font-size:15px;font-weight:600;line-height:1.3;margin-bottom:4px}
+  .card-meta{font-size:12px;color:var(--muted);margin-bottom:6px;display:flex;gap:8px;flex-wrap:wrap}
+  .badge{padding:2px 8px;border-radius:10px;font-size:11px;font-weight:500}
+  .badge-type{background:#1a2a1a;color:var(--green)}
+  .badge-type.serie{background:#1a1a2a;color:var(--blue)}
+  .badge-genre{background:var(--bg3);color:var(--muted)}
+  .card-scores{display:flex;gap:8px;align-items:center;margin-top:6px}
+  .score-num{font-size:20px;font-weight:700;color:var(--accent);line-height:1}
+  .score-label{font-size:10px;color:var(--muted)}
+  .like-icon{font-size:18px;margin-left:4px}
+  .card-date{position:absolute;top:14px;right:14px;font-size:11px;color:var(--muted)}
+
+  /* Empty */
+  .empty{text-align:center;padding:60px 20px;color:var(--muted)}
+  .empty-icon{font-size:48px;margin-bottom:16px}
+  .empty h3{font-size:18px;font-weight:600;color:var(--text);margin-bottom:8px}
+  .empty p{font-size:14px;line-height:1.6}
+
+  /* Stats bar */
+  .stats-bar{display:flex;gap:8px;padding:0 16px 10px;flex-shrink:0}
+  .stat-card{flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:8px 10px;text-align:center}
+  .stat-num{font-size:18px;font-weight:700;color:var(--accent)}
+  .stat-label{font-size:10px;color:var(--muted);margin-top:2px}
+
+  /* Modal */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:100;display:flex;align-items:flex-end;opacity:0;transition:opacity .3s;pointer-events:none}
+  .modal-overlay.open{opacity:1;pointer-events:all}
+  .modal{background:var(--bg2);border-radius:22px 22px 0 0;padding:20px 20px calc(20px + var(--safe-bottom));width:100%;max-height:90vh;overflow-y:auto;transform:translateY(100%);transition:transform .35s cubic-bezier(.32,0,.67,0)}
+  .modal-overlay.open .modal{transform:translateY(0)}
+  .modal-handle{width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 20px;cursor:grab}
+  .modal-title{font-size:18px;font-weight:700;margin-bottom:20px}
+  .form-group{margin-bottom:16px}
+  .form-label{font-size:12px;color:var(--muted);margin-bottom:6px;display:block;font-weight:500;text-transform:uppercase;letter-spacing:.5px}
+  .form-input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:10px 14px;color:var(--text);font-size:15px;font-family:inherit;outline:none;-webkit-appearance:none}
+  .form-input:focus{border-color:var(--accent)}
+  .form-select{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:10px 14px;color:var(--text);font-size:15px;font-family:inherit;outline:none;-webkit-appearance:none;cursor:pointer}
+  .form-select:focus{border-color:var(--accent)}
+  .type-toggle{display:flex;gap:8px}
+  .type-btn{flex:1;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--bg3);color:var(--muted);font-size:14px;cursor:pointer;font-family:inherit;transition:all .2s}
+  .type-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(232,184,75,.1)}
+
+  /* Rating */
+  .rating-wrap{display:flex;align-items:center;gap:10px}
+  .rating-input{flex:1;-webkit-appearance:none;height:4px;border-radius:2px;background:var(--border);outline:none;cursor:pointer}
+  .rating-input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--accent);cursor:pointer}
+  .rating-val{font-size:22px;font-weight:700;color:var(--accent);min-width:28px;text-align:right}
+
+  /* Like buttons */
+  .like-btns{display:flex;gap:8px}
+  .like-btn{flex:1;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--bg3);color:var(--muted);font-size:14px;cursor:pointer;font-family:inherit;transition:all .2s;text-align:center}
+  .like-btn.active-yes{border-color:var(--green);color:var(--green);background:rgba(59,186,122,.1)}
+  .like-btn.active-no{border-color:var(--red);color:var(--red);background:rgba(226,75,74,.1)}
+
+  /* Save button */
+  .save-btn{width:100%;padding:14px;border-radius:12px;background:var(--accent);color:#000;font-size:16px;font-weight:700;border:none;cursor:pointer;font-family:inherit;margin-top:8px}
+  .save-btn:active{background:var(--accent2)}
+
+  /* Delete button */
+  .delete-btn{width:100%;padding:12px;border-radius:12px;background:transparent;color:var(--red);font-size:15px;font-weight:500;border:1px solid var(--border);cursor:pointer;font-family:inherit;margin-top:8px}
+
+  /* Detail modal */
+  .detail-header{text-align:center;margin-bottom:20px}
+  .detail-thumb{width:80px;height:114px;border-radius:12px;background:var(--bg3);margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:40px;overflow:hidden}
+  .detail-thumb img{width:100%;height:100%;object-fit:cover}
+  .detail-title{font-size:20px;font-weight:700;margin-bottom:6px}
+  .detail-badges{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:16px}
+  .detail-score{font-size:48px;font-weight:700;color:var(--accent);text-align:center;line-height:1}
+  .detail-score-label{font-size:12px;color:var(--muted);text-align:center;margin-bottom:16px}
+  .detail-opinion{font-size:24px;text-align:center;margin-bottom:20px}
+  .detail-notes{background:var(--bg3);border-radius:10px;padding:12px;font-size:14px;color:var(--muted);line-height:1.6;margin-bottom:16px}
+  .detail-actions{display:flex;gap:8px}
+  .edit-btn{flex:1;padding:12px;border-radius:12px;background:var(--bg3);color:var(--text);font-size:15px;font-weight:500;border:1px solid var(--border);cursor:pointer;font-family:inherit}
+
+  /* Sync banner */
+  .sync-banner{background:rgba(232,184,75,.1);border:1px solid rgba(232,184,75,.3);border-radius:10px;padding:8px 12px;margin:0 16px 10px;font-size:12px;color:var(--accent);display:none;align-items:center;gap:8px;flex-shrink:0}
+  .sync-banner.show{display:flex}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <div>
+      <div class="header-title">🎬 CineLog</div>
+      <div class="header-sub" id="header-sub">Carregando...</div>
+    </div>
+    <button class="header-add" onclick="openAddModal()" aria-label="Adicionar">+</button>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab active" onclick="setType('todos')">Todos</button>
+    <button class="tab" onclick="setType('filme')">🎬 Filmes</button>
+    <button class="tab" onclick="setType('serie')">📺 Séries</button>
+  </div>
+
+  <div class="stats-bar" id="stats-bar"></div>
+
+  <div class="sync-banner" id="sync-banner">
+    <span>💾</span>
+    <span id="sync-text">Dados salvos localmente</span>
+  </div>
+
+  <div class="filters" id="filters"></div>
+
+  <div class="search-wrap">
+    <input class="search-input" type="text" placeholder="Buscar título..." id="search-input" oninput="render()">
+  </div>
+
+  <div class="list" id="list"></div>
+</div>
+
+<!-- Add/Edit Modal -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modal-title">Novo título</div>
+
+    <div class="form-group">
+      <label class="form-label">Tipo</label>
+      <div class="type-toggle">
+        <button class="type-btn active" id="btn-filme" onclick="selectType('filme')">🎬 Filme</button>
+        <button class="type-btn" id="btn-serie" onclick="selectType('serie')">📺 Série</button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Título</label>
+      <input class="form-input" type="text" id="f-title" placeholder="Nome do filme ou série" autocomplete="off">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Gênero</label>
+      <select class="form-select" id="f-genre">
+        <option value="Ação">⚡ Ação</option>
+        <option value="Aventura">🗺️ Aventura</option>
+        <option value="Animação">🎨 Animação</option>
+        <option value="Comédia">😂 Comédia</option>
+        <option value="Crime">🔫 Crime</option>
+        <option value="Documentário">🎙️ Documentário</option>
+        <option value="Drama">🎭 Drama</option>
+        <option value="Fantasia">🧙 Fantasia</option>
+        <option value="Ficção Científica">🚀 Ficção Científica</option>
+        <option value="Romance">💕 Romance</option>
+        <option value="Suspense">🔍 Suspense</option>
+        <option value="Terror">👻 Terror</option>
+        <option value="Thriller">😰 Thriller</option>
+        <option value="Western">🤠 Western</option>
+        <option value="Outro">🎞️ Outro</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Ano</label>
+      <input class="form-input" type="number" id="f-year" placeholder="Ex: 2024" min="1900" max="2030">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Nota (0–10)</label>
+      <div class="rating-wrap">
+        <input class="rating-input" type="range" id="f-rating" min="0" max="10" step="0.5" value="7" oninput="document.getElementById('f-rating-val').textContent=this.value">
+        <span class="rating-val" id="f-rating-val">7</span>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Opinião</label>
+      <div class="like-btns">
+        <button class="like-btn" id="btn-like" onclick="selectLike('gostei')">👍 Gostei</button>
+        <button class="like-btn" id="btn-dislike" onclick="selectLike('nao-gostei')">👎 Não gostei</button>
+        <button class="like-btn" id="btn-neutral" onclick="selectLike('neutro')" style="flex:0.6">😐</button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Anotações (opcional)</label>
+      <textarea class="form-input" id="f-notes" rows="3" placeholder="O que achou? Pontos fortes, detalhes..." style="resize:none;line-height:1.5"></textarea>
+    </div>
+
+    <button class="save-btn" onclick="saveItem()">Salvar</button>
+    <button class="delete-btn" id="delete-btn" onclick="deleteItem()" style="display:none">Excluir</button>
+    <button class="delete-btn" onclick="closeModal('add-modal')" style="border:none;color:var(--muted);margin-top:4px">Cancelar</button>
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal-overlay" id="detail-modal">
+  <div class="modal" id="detail-content"></div>
+</div>
+
+<script>
+const GENRES_EMOJI = {
+  'Ação':'⚡','Aventura':'🗺️','Animação':'🎨','Comédia':'😂','Crime':'🔫',
+  'Documentário':'🎙️','Drama':'🎭','Fantasia':'🧙','Ficção Científica':'🚀',
+  'Romance':'💕','Suspense':'🔍','Terror':'👻','Thriller':'😰','Western':'🤠','Outro':'🎞️'
+};
+
+let items = [];
+let currentType = 'todos';
+let currentGenre = 'Todos';
+let editingId = null;
+let formType = 'filme';
+let formLike = 'neutro';
+
+function load(){
+  try{
+    const raw = localStorage.getItem('cinelog_v1');
+    items = raw ? JSON.parse(raw) : [];
+  }catch(e){items=[]}
+  render();
+  updateSubtitle();
+}
+
+function save(){
+  try{
+    localStorage.setItem('cinelog_v1',JSON.stringify(items));
+    showSync();
+  }catch(e){
+    alert('Erro ao salvar. Verifique o armazenamento do dispositivo.');
+  }
+}
+
+function showSync(){
+  const b = document.getElementById('sync-banner');
+  b.classList.add('show');
+  clearTimeout(b._t);
+  b._t = setTimeout(()=>b.classList.remove('show'),3000);
+}
+
+function updateSubtitle(){
+  const f = items.filter(i=>i.type==='filme').length;
+  const s = items.filter(i=>i.type==='serie').length;
+  document.getElementById('header-sub').textContent = `${f} filme${f!==1?'s':''} · ${s} série${s!==1?'s':''}`;
+}
+
+function getFiltered(){
+  let list = [...items];
+  if(currentType!=='todos') list=list.filter(i=>i.type===currentType);
+  if(currentGenre!=='Todos') list=list.filter(i=>i.genre===currentGenre);
+  const q = document.getElementById('search-input')?.value.toLowerCase().trim();
+  if(q) list=list.filter(i=>i.title.toLowerCase().includes(q));
+  return list.reverse();
+}
+
+function getGenres(){
+  let src = currentType==='todos'?items:items.filter(i=>i.type===currentType);
+  const set = new Set(src.map(i=>i.genre));
+  return ['Todos',...Array.from(set).sort()];
+}
+
+function renderStats(list){
+  const avg = list.length ? (list.reduce((a,i)=>a+i.rating,0)/list.length).toFixed(1) : '-';
+  const liked = list.filter(i=>i.like==='gostei').length;
+  const disliked = list.filter(i=>i.like==='nao-gostei').length;
+  document.getElementById('stats-bar').innerHTML = `
+    <div class="stat-card"><div class="stat-num">${list.length}</div><div class="stat-label">Total</div></div>
+    <div class="stat-card"><div class="stat-num">${avg}</div><div class="stat-label">Média</div></div>
+    <div class="stat-card"><div class="stat-num">👍${liked}</div><div class="stat-label">Gostei</div></div>
+    <div class="stat-card"><div class="stat-num">👎${disliked}</div><div class="stat-label">Não gostei</div></div>
+  `;
+}
+
+function renderFilters(){
+  const genres = getGenres();
+  document.getElementById('filters').innerHTML = genres.map(g=>`
+    <button class="filter-chip${currentGenre===g?' active':''}" onclick="setGenre('${g}')">${g==='Todos'?'Todos':(GENRES_EMOJI[g]||'')+'  '+g}</button>
+  `).join('');
+}
+
+function render(){
+  const list = getFiltered();
+  renderStats(list);
+  renderFilters();
+
+  if(!list.length){
+    const msg = items.length===0
+      ? '<div class="empty-icon">🎬</div><h3>Nenhum título ainda</h3><p>Toque no <strong>+</strong> para adicionar seu primeiro filme ou série.</p>'
+      : '<div class="empty-icon">🔍</div><h3>Nenhum resultado</h3><p>Tente outro filtro ou busca.</p>';
+    document.getElementById('list').innerHTML = `<div class="empty">${msg}</div>`;
+    return;
+  }
+
+  document.getElementById('list').innerHTML = list.map(item=>{
+    const emoji = GENRES_EMOJI[item.genre]||'🎞️';
+    const likeIcon = item.like==='gostei'?'👍':item.like==='nao-gostei'?'👎':'😐';
+    const typeBadge = item.type==='filme'?'badge-type':'badge-type serie';
+    const typeLabel = item.type==='filme'?'Filme':'Série';
+    const dateStr = item.date ? new Date(item.date).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit'}) : '';
+    return `
+    <div class="card" onclick="openDetail('${item.id}')">
+      <div class="card-date">${dateStr}</div>
+      <div class="card-header">
+        <div class="card-thumb">${emoji}</div>
+        <div class="card-info">
+          <div class="card-title">${escHtml(item.title)}</div>
+          <div class="card-meta">
+            <span class="badge ${typeBadge}">${typeLabel}</span>
+            <span class="badge badge-genre">${item.genre}</span>
+            ${item.year?`<span style="color:var(--muted);font-size:12px">${item.year}</span>`:''}
+          </div>
+          <div class="card-scores">
+            <div>
+              <div class="score-num">${item.rating}</div>
+              <div class="score-label">/ 10</div>
+            </div>
+            <span class="like-icon">${likeIcon}</span>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+function setType(t){
+  currentType=t;currentGenre='Todos';
+  document.querySelectorAll('.tab').forEach((b,i)=>{
+    b.classList.toggle('active',['todos','filme','serie'][i]===t);
+  });
+  render();
+}
+
+function setGenre(g){currentGenre=g;render()}
+
+function openAddModal(id){
+  editingId=null;formType='filme';formLike='neutro';
+  document.getElementById('modal-title').textContent='Novo título';
+  document.getElementById('f-title').value='';
+  document.getElementById('f-genre').value='Ação';
+  document.getElementById('f-year').value='';
+  document.getElementById('f-rating').value=7;
+  document.getElementById('f-rating-val').textContent='7';
+  document.getElementById('f-notes').value='';
+  document.getElementById('delete-btn').style.display='none';
+  selectType('filme'); selectLike('neutro');
+  openModal('add-modal');
+}
+
+function openEdit(id){
+  closeModal('detail-modal');
+  const item = items.find(i=>i.id===id);
+  if(!item)return;
+  editingId=id;
+  document.getElementById('modal-title').textContent='Editar título';
+  document.getElementById('f-title').value=item.title;
+  document.getElementById('f-genre').value=item.genre;
+  document.getElementById('f-year').value=item.year||'';
+  document.getElementById('f-rating').value=item.rating;
+  document.getElementById('f-rating-val').textContent=item.rating;
+  document.getElementById('f-notes').value=item.notes||'';
+  document.getElementById('delete-btn').style.display='block';
+  selectType(item.type); selectLike(item.like);
+  openModal('add-modal');
+}
+
+function selectType(t){
+  formType=t;
+  document.getElementById('btn-filme').classList.toggle('active',t==='filme');
+  document.getElementById('btn-serie').classList.toggle('active',t==='serie');
+}
+
+function selectLike(v){
+  formLike=v;
+  document.getElementById('btn-like').classList.toggle('active-yes',v==='gostei');
+  document.getElementById('btn-dislike').classList.toggle('active-no',v==='nao-gostei');
+  document.getElementById('btn-neutral').classList.toggle('active-yes',v==='neutro');
+}
+
+function saveItem(){
+  const title = document.getElementById('f-title').value.trim();
+  if(!title){document.getElementById('f-title').focus();return;}
+  const item = {
+    id: editingId || Date.now().toString(36)+Math.random().toString(36).slice(2),
+    type: formType,
+    title,
+    genre: document.getElementById('f-genre').value,
+    year: document.getElementById('f-year').value,
+    rating: parseFloat(document.getElementById('f-rating').value),
+    like: formLike,
+    notes: document.getElementById('f-notes').value.trim(),
+    date: editingId ? (items.find(i=>i.id===editingId)?.date||new Date().toISOString()) : new Date().toISOString(),
+    updated: new Date().toISOString()
+  };
+  if(editingId){
+    const idx=items.findIndex(i=>i.id===editingId);
+    if(idx>-1)items[idx]=item;
+  } else {
+    items.push(item);
+  }
+  save(); updateSubtitle(); render();
+  closeModal('add-modal');
+}
+
+function deleteItem(){
+  if(!editingId)return;
+  if(!confirm('Excluir este título?'))return;
+  items=items.filter(i=>i.id!==editingId);
+  save(); updateSubtitle(); render();
+  closeModal('add-modal');
+}
+
+function openDetail(id){
+  const item=items.find(i=>i.id===id);
+  if(!item)return;
+  const emoji=GENRES_EMOJI[item.genre]||'🎞️';
+  const likeIcon=item.like==='gostei'?'👍 Gostei':item.like==='nao-gostei'?'👎 Não gostei':'😐 Neutro';
+  const likeColor=item.like==='gostei'?'var(--green)':item.like==='nao-gostei'?'var(--red)':'var(--muted)';
+  const dateStr=item.date?new Date(item.date).toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'}):'';
+  document.getElementById('detail-content').innerHTML=`
+    <div class="modal-handle"></div>
+    <div class="detail-header">
+      <div class="detail-thumb">${emoji}</div>
+      <div class="detail-title">${escHtml(item.title)}</div>
+      <div class="detail-badges">
+        <span class="badge ${item.type==='filme'?'badge-type':'badge-type serie'}">${item.type==='filme'?'Filme':'Série'}</span>
+        <span class="badge badge-genre">${item.genre}</span>
+        ${item.year?`<span class="badge badge-genre">${item.year}</span>`:''}
+      </div>
+    </div>
+    <div class="detail-score">${item.rating}</div>
+    <div class="detail-score-label">de 10 pontos</div>
+    <div class="detail-opinion" style="color:${likeColor}">${likeIcon}</div>
+    ${item.notes?`<div class="detail-notes">"${escHtml(item.notes)}"</div>`:''}
+    ${dateStr?`<div style="text-align:center;font-size:12px;color:var(--muted);margin-bottom:16px">Adicionado em ${dateStr}</div>`:''}
+    <div class="detail-actions">
+      <button class="edit-btn" onclick="openEdit('${item.id}')">✏️ Editar</button>
+      <button class="edit-btn" onclick="closeModal('detail-modal')">Fechar</button>
+    </div>
+  `;
+  openModal('detail-modal');
+}
+
+function openModal(id){
+  document.getElementById(id).classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeModal(id){
+  document.getElementById(id).classList.remove('open');
+  document.body.style.overflow='';
+}
+
+document.querySelectorAll('.modal-overlay').forEach(el=>{
+  el.addEventListener('click',e=>{if(e.target===el)closeModal(el.id)});
+});
+
+// Offline detection
+function updateOnline(){
+  const b=document.getElementById('sync-banner');
+  const t=document.getElementById('sync-text');
+  if(!navigator.onLine){b.classList.add('show');t.textContent='Offline — dados salvos localmente';}
+  else{b.classList.remove('show');}
+}
+window.addEventListener('online',updateOnline);
+window.addEventListener('offline',updateOnline);
+
+// Service Worker registration
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+load();
+</script>
+</body>
+</html>
