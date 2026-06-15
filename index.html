@@ -700,7 +700,7 @@ function showPage(p){
   if(p==='stats')renderStats();
 }
 
-/* Poster search via TMDB using cors-anywhere proxy */
+/* Poster search via TMDB com proxy CORS */
 async function searchPoster(){
   const title=document.getElementById('f-title').value.trim();
   if(!title){showToast('Digite o título primeiro');return;}
@@ -708,40 +708,27 @@ async function searchPoster(){
   document.getElementById('poster-options').innerHTML='';
 
   const type=formType==='filme'?'movie':'tv';
-  const queries=[
-    `${TMDB}/search/${type}?api_key=${TMDB_KEY}&query=${encodeURIComponent(title)}&language=pt-BR`,
-    `${TMDB}/search/${type}?api_key=${TMDB_KEY}&query=${encodeURIComponent(title)}&language=en-US`,
-    `${TMDB}/search/multi?api_key=${TMDB_KEY}&query=${encodeURIComponent(title)}&language=pt-BR`,
-  ];
 
-  // Try direct fetch first, then proxy fallbacks
-  const proxies=[
-    url=>url,
-    url=>`https://corsproxy.io/?${encodeURIComponent(url)}`,
-    url=>`https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+  // Tenta busca em PT-BR e EN com proxies diferentes
+  const tentativas=[
+    `https://corsproxy.io/?https://api.themoviedb.org/3/search/${type}?api_key=${TMDB_KEY}&query=${encodeURIComponent(title)}&language=pt-BR`,
+    `https://corsproxy.io/?https://api.themoviedb.org/3/search/${type}?api_key=${TMDB_KEY}&query=${encodeURIComponent(title)}&language=en-US`,
+    `https://corsproxy.io/?https://api.themoviedb.org/3/search/multi?api_key=${TMDB_KEY}&query=${encodeURIComponent(title)}&language=pt-BR`,
   ];
 
   let results=[];
   let yearStr='';
-  let succeeded=false;
 
-  for(const proxy of proxies){
-    if(succeeded)break;
-    for(const q of queries){
-      if(succeeded)break;
-      try{
-        const r=await fetch(proxy(q),{headers:{'Accept':'application/json'}});
-        if(!r.ok)continue;
-        const d=await r.json();
-        const raw=(d.results||[]);
-        const filtered=raw.filter(x=>x.poster_path).slice(0,6);
-        if(filtered.length){
-          results=filtered;
-          yearStr=filtered[0]?.release_date||filtered[0]?.first_air_date||'';
-          succeeded=true;
-        }
-      }catch(e){continue;}
-    }
+  for(const url of tentativas){
+    if(results.length)break;
+    try{
+      const r=await fetch(url);
+      if(!r.ok)continue;
+      const d=await r.json();
+      const raw=d.results||[];
+      const filtrado=raw.filter(x=>x.poster_path).slice(0,6);
+      if(filtrado.length){results=filtrado;yearStr=filtrado[0]?.release_date||filtrado[0]?.first_air_date||'';}
+    }catch(e){continue;}
   }
 
   if(!results.length){
@@ -749,15 +736,14 @@ async function searchPoster(){
     return;
   }
 
-  document.getElementById('poster-status').textContent=`✅ ${results.length} resultado(s) encontrado(s)`;
+  document.getElementById('poster-status').textContent=`✅ ${results.length} capa(s) encontrada(s) — escolha uma:`;
   document.getElementById('poster-options').innerHTML=results.map((x,i)=>`
     <div class="poster-opt${i===0?' selected':''}" onclick="selectPoster('${POSTER_BASE+x.poster_path}',this)">
       <img src="${POSTER_BASE+x.poster_path}" alt="" loading="lazy">
     </div>`).join('');
-  if(results[0]) selectPosterUrl(POSTER_BASE+results[0].poster_path);
-  if(yearStr&&!document.getElementById('f-year').value){
+  if(results[0])selectPosterUrl(POSTER_BASE+results[0].poster_path);
+  if(yearStr&&!document.getElementById('f-year').value)
     document.getElementById('f-year').value=yearStr.slice(0,4);
-  }
 }
 
 function selectPoster(url,el){
